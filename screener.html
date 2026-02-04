@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>NSE F&O Pro Screener - Live</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;500;600;700&display=swap');
+
+  :root {
+    --bg-deep: #0a0e1a;
+    --bg-card: #111827;
+    --bg-card2: #1a2233;
+    --bg-row: #141c2e;
+    --bg-row-hover: #1e2a40;
+    --green: #00e676;
+    --green-dim: rgba(0,230,118,0.15);
+    --red: #ff1744;
+    --red-dim: rgba(255,23,68,0.15);
+    --blue: #2196f3;
+    --blue-dim: rgba(33,150,243,0.12);
+    --amber: #ffab00;
+    --amber-dim: rgba(255,171,0,0.12);
+    --text-primary: #e8edf5;
+    --text-secondary: #8899aa;
+    --text-dim: #5a6a7a;
+    --border: #1e2d42;
+    --accent: #00e5ff;
+    --accent-dim: rgba(0,229,255,0.12);
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    background: var(--bg-deep);
+    color: var(--text-primary);
+    font-family: 'Rajdhani', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* TOP BAR */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 24px;
+    background: var(--bg-card);
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .topbar-left { display: flex; align-items: center; gap: 18px; }
+  .logo { font-family: 'Share Tech Mono', monospace; font-size: 20px; color: var(--accent); letter-spacing: 2px; }
+  .logo span { color: var(--text-secondary); font-size: 13px; }
+
+  .market-status {
+    display: flex; align-items: center; gap: 6px;
+    background: var(--green-dim);
+    border: 1px solid var(--green);
+    border-radius: 6px;
+    padding: 4px 12px;
+    font-size: 13px;
+    color: var(--green);
+    font-family: 'Share Tech Mono', monospace;
+  }
+  .market-status .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 6px var(--green);
+    animation: pulse 1.4s infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  .topbar-right { display: flex; align-items: center; gap: 20px; }
+  .index-badge {
+    text-align: center;
+    font-family: 'Share Tech Mono', monospace;
+  }
+  .index-badge .label { font-size: 10px; color: var(--text-dim); text-transform: uppercase; letter-spacing:1px; }
+  .index-badge .val { font-size: 15px; font-weight: 700; }
+  .index-badge .chg { font-size: 11px; }
+
+  .update-time {
+    font-size: 11px;
+    color: var(--text-dim);
+    font-family: 'Share Tech Mono', monospace;
+  }
+
+  /* FILTER BAR */
+  .filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 14px 24px;
+    background: var(--bg-card);
+    border-bottom: 1px solid var(--border);
+    align-items: center;
+  }
+  .filter-bar label { font-size: 11px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; margin-right: -4px; }
+  .filter-bar select, .filter-bar input[type="text"] {
+    background: var(--bg-row);
+    border: 1px solid var(--border);
+    color: var(--text-primary);
+    padding: 7px 12px;
+    border-radius: 6px;
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s;
+    min-width: 120px;
+  }
+  .filter-bar select:focus, .filter-bar input[type="text"]:focus { border-color: var(--accent); }
+  .filter-bar input[type="text"] { min-width: 180px; }
+
+  .btn {
+    background: var(--accent-dim);
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    padding: 7px 16px;
+    border-radius: 6px;
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s, box-shadow 0.2s;
+    letter-spacing: 0.5px;
+  }
+  .btn:hover { background: rgba(0,229,255,0.25); box-shadow: 0 0 10px rgba(0,229,255,0.2); }
+  .btn.btn-red { background: var(--red-dim); border-color: var(--red); color: var(--red); }
+  .btn.btn-red:hover { background: rgba(255,23,68,0.25); }
+
+  /* STATS ROW */
+  .stats-row {
+    display: flex;
+    gap: 12px;
+    padding: 12px 24px;
+    flex-wrap: wrap;
+  }
+  .stat-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 18px;
+    flex: 1;
+    min-width: 140px;
+    max-width: 200px;
+    position: relative;
+    overflow: hidden;
+  }
+  .stat-card::before {
+    content:'';
+    position: absolute;
+    top:0; left:0; right:0;
+    height: 2px;
+  }
+  .stat-card.green::before { background: var(--green); }
+  .stat-card.red::before { background: var(--red); }
+  .stat-card.blue::before { background: var(--blue); }
+  .stat-card.amber::before { background: var(--amber); }
+
+  .stat-card .stat-label { font-size: 10px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; }
+  .stat-card .stat-value { font-size: 22px; font-weight: 700; font-family: 'Share Tech Mono', monospace; margin-top: 2px; }
+  .stat-card.green .stat-value { color: var(--green); }
+  .stat-card.red .stat-value { color: var(--red); }
+  .stat-card.blue .stat-value { color: var(--blue); }
+  .stat-card.amber .stat-value { color: var(--amber); }
+  .stat-card .stat-sub { font-size: 11px; color: var(--text-dim); margin-top: 2px; }
+
+  /* LOADING */
+  .loading {
+    text-align: center;
+    padding: 40px;
+    color: var(--text-secondary);
+    font-size: 16px;
+  }
+  .spinner {
+    border: 3px solid var(--border);
+    border-top: 3px solid var(--accent);
+    border-radius: 50%;
+    width: 40px;
+    height: 40px;
+    animation: spin 1s linear infinite;
+    margin: 0 auto 16px;
+  }
+  @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+  /* TABLE */
+  .table-wrap {
+    padding: 0 24px 24px;
+    overflow-x: auto;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+  thead {
+    background: var(--bg-card2);
+    position: sticky;
+    top: 60px;
+    z-index: 10;
+  }
+  thead th {
+    padding: 11px 14px;
+    text-align: left;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    color: var(--text-dim);
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    transition: color 0.2s;
+    border-bottom: 1px solid var(--border);
+  }
+  thead th:hover { color: var(--accent); }
+  thead th .sort-icon { color: var(--accent); margin-left: 4px; }
+
+  tbody tr {
+    background: var(--bg-row);
+    border-bottom: 1px solid var(--border);
+    transition: background 0.15s;
+    animation: fadeRow 0.3s ease both;
+  }
+  @keyframes fadeRow { from { opacity:0; transform: translateY(4px); } to { opacity:1; transform:translateY(0); } }
+  tbody tr:hover { background: var(--bg-row-hover); }
+
+  td {
+    padding: 10px 14px;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+
+  .stock-name { font-weight: 700; color: var(--text-primary); font-size: 15px; }
+  .stock-sym { font-family: 'Share Tech Mono', monospace; font-size: 11px; color: var(--text-dim); }
+
+  .green { color: var(--green); }
+  .red { color: var(--red); }
+  .mono { font-family: 'Share Tech Mono', monospace; }
+
+  .signal-badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    font-family: 'Share Tech Mono', monospace;
+  }
+  .signal-badge.buy { background: var(--green-dim); color: var(--green); border: 1px solid var(--green); }
+  .signal-badge.sell { background: var(--red-dim); color: var(--red); border: 1px solid var(--red); }
+  .signal-badge.hold { background: var(--amber-dim); color: var(--amber); border: 1px solid var(--amber); }
+  .signal-badge.watch { background: var(--blue-dim); color: var(--blue); border: 1px solid var(--blue); }
+
+  .mini-bar {
+    width: 80px;
+    height: 6px;
+    background: var(--bg-card2);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .mini-bar .fill { height: 100%; border-radius: 3px; transition: width 0.4s; }
+
+  .star {
+    cursor: pointer;
+    font-size: 18px;
+    color: var(--text-dim);
+    transition: color 0.2s, transform 0.15s;
+  }
+  .star:hover { transform: scale(1.2); }
+  .star.active { color: var(--amber); }
+
+  /* WATCHLIST PANEL */
+  .watchlist-panel {
+    position: fixed;
+    top: 0; right: -340px;
+    width: 340px;
+    height: 100vh;
+    background: var(--bg-card);
+    border-left: 1px solid var(--border);
+    z-index: 200;
+    transition: right 0.3s ease;
+    display: flex;
+    flex-direction: column;
+  }
+  .watchlist-panel.open { right: 0; }
+  .watchlist-header {
+    padding: 18px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .watchlist-header h3 { font-size: 16px; color: var(--accent); font-family: 'Share Tech Mono', monospace; }
+  .watchlist-close { cursor: pointer; color: var(--text-dim); font-size: 20px; }
+  .watchlist-close:hover { color: var(--red); }
+  .watchlist-body { padding: 14px; overflow-y: auto; flex:1; }
+  .watchlist-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 12px;
+    background: var(--bg-row);
+    border-radius: 8px;
+    margin-bottom: 8px;
+    border: 1px solid var(--border);
+    transition: border-color 0.2s;
+  }
+  .watchlist-item:hover { border-color: var(--accent); }
+  .watchlist-item .wi-name { font-weight: 600; font-size: 14px; }
+  .watchlist-item .wi-price { font-family: 'Share Tech Mono', monospace; font-size: 14px; font-weight: 700; }
+  .watchlist-item .wi-chg { font-size: 12px; font-family:'Share Tech Mono', monospace; }
+  .watchlist-empty { color: var(--text-dim); font-size: 13px; text-align: center; margin-top: 40px; }
+
+  .overlay {
+    position: fixed; inset:0;
+    background: rgba(0,0,0,0.5);
+    z-index: 199;
+    display: none;
+  }
+  .overlay.show { display: block; }
+
+  /* SPARKLINE */
+  .sparkline { display: inline-block; vertical-align: middle; }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg-deep); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text-dim); }
+
+  .watchlist-btn {
+    position: fixed;
+    right: 16px;
+    bottom: 24px;
+    background: var(--accent);
+    color: var(--bg-deep);
+    border: none;
+    width: 52px; height: 52px;
+    border-radius: 50%;
+    font-size: 22px;
+    cursor: pointer;
+    box-shadow: 0 4px 18px rgba(0,229,255,0.35);
+    z-index: 150;
+    transition: transform 0.2s, box-shadow 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Rajdhani', sans-serif;
+  }
+  .watchlist-btn:hover { transform: scale(1.1); box-shadow: 0 6px 24px rgba(0,229,255,0.5); }
+  .watchlist-btn .wl-count {
+    position: absolute;
+    top: -4px; right: -4px;
+    background: var(--red);
+    color: #fff;
+    font-size: 11px;
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Share Tech Mono', monospace;
+  }
+
+  @media (max-width: 700px) {
+    .filter-bar { padding: 10px 12px; }
+    .stats-row { padding: 10px 12px; }
+    .table-wrap { padding: 0 8px 20px; }
+    td, thead th { padding: 8px 8px; font-size: 12px; }
+    .topbar { padding: 8px 12px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="topbar-left">
+    <div class="logo">NSE<span style="color:var(--accent)">F&O</span> <span>PRO SCREENER</span></div>
+    <div class="market-status"><div class="dot"></div> LIVE DATA</div>
+    <div class="update-time" id="updateTime">Updating...</div>
+  </div>
+  <div class="topbar-right">
+    <div class="index-badge">
+      <div class="label">NIFTY 50</div>
+      <div class="val green" id="niftyVal">--</div>
+      <div class="chg green" id="niftyChg">--</div>
+    </div>
+    <div class="index-badge">
+      <div class="label">BANK NIFTY</div>
+      <div class="val green" id="bankVal">--</div>
+      <div class="chg green" id="bankChg">--</div>
+    </div>
+    <div class="index-badge">
+      <div class="label">VIX</div>
+      <div class="val" style="color:var(--amber)" id="vixVal">--</div>
+      <div class="chg" style="color:var(--red)">--</div>
+    </div>
+  </div>
+</div>
+
+<!-- FILTER BAR -->
+<div class="filter-bar">
+  <label>Sector</label>
+  <select id="filterSector">
+    <option value="all">All Sectors</option>
+    <option value="banking">Banking</option>
+    <option value="it">IT</option>
+    <option value="pharma">Pharma</option>
+    <option value="auto">Auto</option>
+    <option value="fmcg">FMCG</option>
+    <option value="energy">Energy</option>
+    <option value="metals">Metals</option>
+    <option value="realty">Realty</option>
+    <option value="finance">Finance</option>
+  </select>
+
+  <label>Signal</label>
+  <select id="filterSignal">
+    <option value="all">All Signals</option>
+    <option value="buy">BUY</option>
+    <option value="sell">SELL</option>
+    <option value="hold">HOLD</option>
+    <option value="watch">WATCH</option>
+  </select>
+
+  <label>Volume</label>
+  <select id="filterVolume">
+    <option value="all">All Volume</option>
+    <option value="high">High (>2x Avg)</option>
+    <option value="medium">Medium (1-2x)</option>
+    <option value="low">Low (<1x)</option>
+  </select>
+
+  <label>RSI</label>
+  <select id="filterRSI">
+    <option value="all">All RSI</option>
+    <option value="overbought">Overbought (>70)</option>
+    <option value="oversold">Oversold (<30)</option>
+    <option value="bullish">Bullish (50-70)</option>
+    <option value="bearish">Bearish (30-50)</option>
+  </select>
+
+  <input type="text" id="searchInput" placeholder="🔍 Search Stock..." oninput="renderTable()" />
+  <button class="btn" onclick="renderTable()">Apply</button>
+  <button class="btn btn-red" onclick="resetFilters()">Reset</button>
+</div>
+
+<!-- STATS ROW -->
+<div class="stats-row">
+  <div class="stat-card green">
+    <div class="stat-label">Gainers</div>
+    <div class="stat-value" id="statGainers">0</div>
+    <div class="stat-sub">Out of <span id="statTotal">0</span> stocks</div>
+  </div>
+  <div class="stat-card red">
+    <div class="stat-label">Losers</div>
+    <div class="stat-value" id="statLosers">0</div>
+    <div class="stat-sub">Bearish momentum</div>
+  </div>
+  <div class="stat-card blue">
+    <div class="stat-label">High Volume</div>
+    <div class="stat-value" id="statHighVol">0</div>
+    <div class="stat-sub">Above 2x average</div>
+  </div>
+  <div class="stat-card amber">
+    <div class="stat-label">BUY Signals</div>
+    <div class="stat-value" id="statBuy">0</div>
+    <div class="stat-sub">Strong momentum</div>
+  </div>
+  <div class="stat-card" style="--c:var(--blue)">
+    <div class="stat-label" style="color:var(--text-dim)">Watchlisted</div>
+    <div class="stat-value" id="statWatch" style="color:var(--accent)">0</div>
+    <div class="stat-sub">Your picks</div>
+  </div>
+</div>
+
+<!-- TABLE -->
+<div class="table-wrap">
+  <div class="loading" id="loading">
+    <div class="spinner"></div>
+    Connecting to Dhan API...
+  </div>
+  <table id="stockTable" style="display:none;">
+    <thead>
+      <tr>
+        <th style="width:30px;"></th>
+        <th onclick="sortTable('name')">Stock <span class="sort-icon" id="sort-name"></span></th>
+        <th onclick="sortTable('price')">Price <span class="sort-icon" id="sort-price"></span></th>
+        <th onclick="sortTable('change')">Change% <span class="sort-icon" id="sort-change"></span></th>
+        <th onclick="sortTable('volume')">Volume <span class="sort-icon" id="sort-volume"></span></th>
+        <th onclick="sortTable('volume_ratio')">Vol Ratio <span class="sort-icon" id="sort-volume_ratio"></span></th>
+        <th onclick="sortTable('rsi')">RSI <span class="sort-icon" id="sort-rsi"></span></th>
+        <th onclick="sortTable('macd')">MACD <span class="sort-icon" id="sort-macd"></span></th>
+        <th onclick="sortTable('oi_change')">OI Chg% <span class="sort-icon" id="sort-oi_change"></span></th>
+        <th onclick="sortTable('signal')">Signal <span class="sort-icon" id="sort-signal"></span></th>
+        <th>Support</th>
+        <th>Resistance</th>
+      </tr>
+    </thead>
+    <tbody id="tableBody"></tbody>
+  </table>
+</div>
+
+<!-- WATCHLIST FAB -->
+<button class="watchlist-btn" onclick="toggleWatchlist()">⭐<span class="wl-count" id="wlCount">0</span></button>
+
+<!-- OVERLAY -->
+<div class="overlay" id="overlay" onclick="toggleWatchlist()"></div>
+
+<!-- WATCHLIST PANEL -->
+<div class="watchlist-panel" id="watchlistPanel">
+  <div class="watchlist-header">
+    <h3>⭐ MY WATCHLIST</h3>
+    <span class="watchlist-close" onclick="toggleWatchlist()">✕</span>
+  </div>
+  <div class="watchlist-body" id="watchlistBody">
+    <div class="watchlist-empty">No stocks added yet.<br/>Click ☆ to add.</div>
+  </div>
+</div>
+
+<script>
+// ============ CONFIG ============
+const API_BASE = window.location.origin; // Auto-detect API URL
+let allData = [];
+let watchlist = JSON.parse(localStorage.getItem('watchlist') || '[]');
+let sortField = 'change';
+let sortDir = -1;
+
+// ============ API CALLS ============
+async function fetchStocks() {
+  try {
+    const response = await fetch(`${API_BASE}/api/stocks`);
+    const result = await response.json();
+    
+    if (result.success) {
+      allData = result.data;
+      
+      // Update last update time
+      if (result.last_update) {
+        const time = new Date(result.last_update).toLocaleTimeString();
+        document.getElementById('updateTime').textContent = `Updated: ${time}`;
+      }
+      
+      // Restore watchlist status
+      allData.forEach(stock => {
+        stock.inWatchlist = watchlist.includes(stock.symbol);
+      });
+      
+      renderTable();
+      document.getElementById('loading').style.display = 'none';
+      document.getElementById('stockTable').style.display = 'table';
+    }
+  } catch (error) {
+    console.error('Error fetching stocks:', error);
+    document.getElementById('loading').innerHTML = 
+      `<div class="spinner"></div>Error connecting to API. Retrying...`;
+  }
+}
+
+async function fetchIndexes() {
+  try {
+    const response = await fetch(`${API_BASE}/api/indexes`);
+    const result = await response.json();
+    
+    if (result.success) {
+      const data = result.data;
+      
+      if (data.NIFTY50) {
+        document.getElementById('niftyVal').textContent = data.NIFTY50.value.toFixed(2);
+        document.getElementById('niftyChg').textContent = 
+          `${data.NIFTY50.change >= 0 ? '▲' : '▼'} ${Math.abs(data.NIFTY50.change).toFixed(2)}%`;
+      }
+      
+      if (data.BANKNIFTY) {
+        document.getElementById('bankVal').textContent = data.BANKNIFTY.value.toFixed(2);
+        document.getElementById('bankChg').textContent = 
+          `${data.BANKNIFTY.change >= 0 ? '▲' : '▼'} ${Math.abs(data.BANKNIFTY.change).toFixed(2)}%`;
+      }
+      
+      if (data.VIX) {
+        document.getElementById('vixVal').textContent = data.VIX.value.toFixed(2);
+      }
+    }
+  } catch (error) {
+    console.error('Error fetching indexes:', error);
+  }
+}
+
+// ============ FILTERING ============
+function getFiltered() {
+  let sec = document.getElementById('filterSector').value;
+  let sig = document.getElementById('filterSignal').value;
+  let vol = document.getElementById('filterVolume').value;
+  let rsiF = document.getElementById('filterRSI').value;
+  let search = document.getElementById('searchInput').value.toLowerCase();
+
+  return allData.filter(s => {
+    if (sec !== 'all' && s.sector !== sec) return false;
+    if (sig !== 'all' && s.signal !== sig) return false;
+    if (vol === 'high' && s.volume_ratio < 2) return false;
+    if (vol === 'medium' && (s.volume_ratio < 1 || s.volume_ratio >= 2)) return false;
+    if (vol === 'low' && s.volume_ratio >= 1) return false;
+    if (rsiF === 'overbought' && s.rsi <= 70) return false;
+    if (rsiF === 'oversold' && s.rsi >= 30) return false;
+    if (rsiF === 'bullish' && (s.rsi < 50 || s.rsi > 70)) return false;
+    if (rsiF === 'bearish' && (s.rsi < 30 || s.rsi >= 50)) return false;
+    if (search && !s.name.toLowerCase().includes(search) && !s.symbol.toLowerCase().includes(search)) return false;
+    return true;
+  });
+}
+
+// ============ RENDERING ============
+function formatVol(v) {
+  if (v >= 10000000) return (v / 10000000).toFixed(1) + 'Cr';
+  if (v >= 100000) return (v / 100000).toFixed(1) + 'L';
+  return v.toLocaleString();
+}
+
+function renderTable() {
+  let data = getFiltered();
+  data.sort((a, b) => {
+    let av = typeof a[sortField] === 'string' ? a[sortField].localeCompare(b[sortField]) : a[sortField] - b[sortField];
+    return sortField === 'name' ? av * sortDir : av * sortDir;
+  });
+
+  let tbody = document.getElementById('tableBody');
+  tbody.innerHTML = data.map((s, i) => {
+    let isUp = s.change >= 0;
+    let cls = isUp ? 'green' : 'red';
+    let arrow = isUp ? '▲' : '▼';
+    let rsiColor = s.rsi > 70 ? 'red' : s.rsi < 30 ? 'green' : 'var(--text-primary)';
+    let macdCls = s.macd >= 0 ? 'green' : 'red';
+    let oiCls = s.oi_change >= 0 ? 'green' : 'red';
+    let starActive = s.inWatchlist ? 'active' : '';
+    
+    return `<tr style="animation-delay:${i * 0.02}s">
+      <td><span class="star ${starActive}" onclick="toggleStar('${s.symbol}')">${s.inWatchlist ? '★' : '☆'}</span></td>
+      <td><div class="stock-name">${s.name}</div><div class="stock-sym">${s.symbol}</div></td>
+      <td class="mono" style="font-weight:700;">₹${s.price.toFixed(2)}</td>
+      <td class="${cls} mono" style="font-weight:700;">${arrow} ${Math.abs(s.change).toFixed(2)}%</td>
+      <td class="mono">${formatVol(s.volume)}</td>
+      <td><span class="mono ${s.volume_ratio >= 2 ? 'green' : s.volume_ratio >= 1 ? '' : 'red'}" style="font-weight:${s.volume_ratio >= 2 ? '700' : '500'}">${s.volume_ratio.toFixed(2)}x</span></td>
+      <td>
+        <span class="mono" style="color:${rsiColor};font-weight:600;">${s.rsi.toFixed(1)}</span>
+        <div class="mini-bar" style="margin-top:3px;"><div class="fill" style="width:${s.rsi}%;background:${s.rsi > 70 ? 'var(--red)' : s.rsi < 30 ? 'var(--green)' : 'var(--blue)'};"></div></div>
+      </td>
+      <td class="${macdCls} mono" style="font-weight:600;">${s.macd.toFixed(2)}</td>
+      <td class="${oiCls} mono" style="font-weight:600;">${s.oi_change > 0 ? '+' : ''}${s.oi_change.toFixed(1)}%</td>
+      <td><span class="signal-badge ${s.signal}">${s.signal.toUpperCase()}</span></td>
+      <td class="mono" style="color:var(--blue);font-size:13px;">₹${s.support.toFixed(2)}</td>
+      <td class="mono" style="color:var(--red);font-size:13px;">₹${s.resistance.toFixed(2)}</td>
+    </tr>`;
+  }).join('');
+  
+  updateStats();
+}
+
+function updateStats() {
+  let data = getFiltered();
+  document.getElementById('statTotal').textContent = data.length;
+  document.getElementById('statGainers').textContent = data.filter(s => s.change >= 0).length;
+  document.getElementById('statLosers').textContent = data.filter(s => s.change < 0).length;
+  document.getElementById('statHighVol').textContent = data.filter(s => s.volume_ratio >= 2).length;
+  document.getElementById('statBuy').textContent = data.filter(s => s.signal === 'buy').length;
+  document.getElementById('statWatch').textContent = watchlist.length;
+  document.getElementById('wlCount').textContent = watchlist.length;
+}
+
+function sortTable(field) {
+  if (sortField === field) sortDir *= -1;
+  else { sortField = field; sortDir = field === 'name' ? 1 : -1; }
+  document.querySelectorAll('.sort-icon').forEach(el => el.textContent = '');
+  let icon = document.getElementById('sort-' + field);
+  if (icon) icon.textContent = sortDir === 1 ? '▲' : '▼';
+  renderTable();
+}
+
+function resetFilters() {
+  document.getElementById('filterSector').value = 'all';
+  document.getElementById('filterSignal').value = 'all';
+  document.getElementById('filterVolume').value = 'all';
+  document.getElementById('filterRSI').value = 'all';
+  document.getElementById('searchInput').value = '';
+  renderTable();
+}
+
+function toggleStar(sym) {
+  let stock = allData.find(s => s.symbol === sym);
+  if (!stock) return;
+  
+  stock.inWatchlist = !stock.inWatchlist;
+  
+  if (stock.inWatchlist) {
+    watchlist.push(sym);
+  } else {
+    watchlist = watchlist.filter(s => s !== sym);
+  }
+  
+  localStorage.setItem('watchlist', JSON.stringify(watchlist));
+  renderTable();
+  renderWatchlist();
+}
+
+function toggleWatchlist() {
+  document.getElementById('watchlistPanel').classList.toggle('open');
+  document.getElementById('overlay').classList.toggle('show');
+}
+
+function renderWatchlist() {
+  let body = document.getElementById('watchlistBody');
+  let wlStocks = allData.filter(s => s.inWatchlist);
+  
+  if (wlStocks.length === 0) {
+    body.innerHTML = '<div class="watchlist-empty">No stocks added yet.<br/>Click ☆ to add.</div>';
+    return;
+  }
+  
+  body.innerHTML = wlStocks.map(s => {
+    let isUp = s.change >= 0;
+    let cls = isUp ? 'green' : 'red';
+    let arrow = isUp ? '▲' : '▼';
+    return `<div class="watchlist-item">
+      <div>
+        <div class="wi-name">${s.name}</div>
+        <div class="wi-chg ${cls}">${arrow} ${Math.abs(s.change).toFixed(2)}%</div>
+      </div>
+      <div style="text-align:right;">
+        <div class="wi-price">₹${s.price.toFixed(2)}</div>
+        <div style="font-size:11px;color:var(--text-dim);">${s.symbol}</div>
+      </div>
+    </div>`;
+  }).join('');
+  
+  updateStats();
+}
+
+// ============ INIT ============
+fetchStocks();
+fetchIndexes();
+
+// Auto-refresh every 30 seconds
+setInterval(() => {
+  fetchStocks();
+  fetchIndexes();
+}, 30000);
+
+// Initial render
+renderWatchlist();
+</script>
+</body>
+</html>
